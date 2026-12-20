@@ -1,54 +1,65 @@
 class RattleMac < Formula
-  desc "Run Rattle on macOS Apple Silicon. Native ARM64, pre-compiled stdlib, 1s builds"
+  desc "Native ARM64 Rattle toolchain for macOS Apple Silicon"
   homepage "https://github.com/saadfikri/rattle-mac"
-  version "0.1.0"
+  url "https://github.com/saadfikri/rattle-mac/releases/download/v0.1.0/rattle-mac-toolchain.tar.gz"
+  sha256 "577611fb4c12de2865c22f91e60828d121c9ac44f89f52c89c6c1d263b6fe026"
   license "Apache-2.0"
 
-  depends_on :macos
+  livecheck do
+    url :stable
+    strategy :github_latest
+  end
+
   depends_on arch: :arm64
 
   resource "rattle-binary" do
-    url "https://github.com/punnerud/rattle/releases/download/rattle-native-aarch64-macos-2026-12-19/rattle-aarch64-macos"
+    url "https://github.com/punnerud/rattle/releases/download/rattle-native-aarch64-macos-2026-12-19/rattle-aarch64-macos",
+        using: :nounzip
     sha256 "5da56f7c9996c94252cd9f5ccade00d9616ee70af63f1884f33bdabcf7bb8e5b"
   end
 
-  resource "toolchain" do
-    url "https://github.com/saadfikri/rattle-mac/releases/download/v0.1.0/rattle-mac-toolchain.tar.gz"
-    sha256 "577611fb4c12de2865c22f91e60828d121c9ac44f89f52c89c6c1d263b6fe026"
+  resource "rattle-mac-cli" do
+    url "https://raw.githubusercontent.com/saadfikri/rattle-mac/v0.1.0/bin/rattle-mac",
+        using: :nounzip
+    sha256 "05754db96a184489968a07484e9dc2fb9fb27af918c8a8c1b72affb7995ab43c"
   end
 
   def install
-    rattle_home = prefix/"rattle-mac"
+    rattle_home = libexec
+
+    # Install pre-compiled toolchain (primary URL: contains toolchain/ and shim/)
+    %w[toolchain shim].each do |dir|
+      odie "Missing #{dir} directory in toolchain archive" unless File.directory?(dir)
+      cp_r dir, rattle_home
+    end
 
     # Install rattle ARM64 binary
+    (rattle_home/"bin").mkpath
     resource("rattle-binary").stage do
-      (rattle_home/"bin").mkpath
       cp "rattle-aarch64-macos", rattle_home/"bin/rattle"
       chmod 0755, rattle_home/"bin/rattle"
     end
 
-    # Install pre-compiled toolchain
-    resource("toolchain").stage do
-      cp_r Dir["*"], rattle_home
+    # Install CLI wrapper script
+    resource("rattle-mac-cli").stage do
+      cp "rattle-mac", rattle_home/"bin/rattle-mac"
+      chmod 0755, rattle_home/"bin/rattle-mac"
     end
 
-    # Install CLI wrapper
-    (rattle_home/"bin").mkpath
-    bin_url = "https://raw.githubusercontent.com/saadfikri/rattle-mac/v#{version}/bin/rattle-mac"
-    curl_download(bin_url, to: rattle_home/"bin/rattle-mac")
-    chmod 0755, rattle_home/"bin/rattle-mac"
-
-    # Symlink the CLI to bin
-    bin.install_symlink rattle_home/"bin/rattle-mac"
-
-    # Write env file for the CLI
-    (rattle_home/"env").write "RATTLE_MAC_HOME=#{rattle_home}\n"
+    # Create a wrapper that sets RATTLE_MAC_HOME and redirects cache outside the Cellar
+    (bin/"rattle-mac").write <<~SH
+      #!/bin/bash
+      export RATTLE_MAC_HOME="#{rattle_home}"
+      export RATTLE_MAC_CACHE="${RATTLE_MAC_CACHE:-${HOME}/.cache/rattle-mac}"
+      exec "#{rattle_home}/bin/rattle-mac" "$@"
+    SH
+    chmod 0755, bin/"rattle-mac"
   end
 
   def caveats
     <<~EOS
       rattle-mac has been installed to:
-        #{opt_prefix}/rattle-mac
+        #{opt_libexec}
 
       Run `rattle-mac doctor` to verify your setup.
       Run `rattle-mac build hello.rt -o hello` to compile a Rattle program.
@@ -56,6 +67,15 @@ class RattleMac < Formula
   end
 
   test do
-    assert_match "rattle-mac", shell_output("#{bin}/rattle-mac version 2>&1", 0)
+    assert_match version.to_s, shell_output("#{bin}/rattle-mac version 2>&1")
+    assert_predicate libexec/"bin/rattle", :executable?
+    assert_predicate libexec/"bin/rattle-mac", :executable?
+    assert_predicate libexec/"toolchain/core/core.interface", :exist?
+    assert_predicate libexec/"toolchain/std/std.interface", :exist?
+    assert_predicate libexec/"shim/shim.o", :exist?
+    assert_predicate libexec/"shim/threads.o", :exist?
+
+    output = shell_output("#{bin}/rattle-mac doctor 2>&1", 1)
+    assert_match "rattle-mac", output
   end
 end
