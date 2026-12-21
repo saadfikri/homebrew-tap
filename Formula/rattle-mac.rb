@@ -3,6 +3,7 @@ class RattleMac < Formula
   homepage "https://github.com/saadfikri/rattle-mac"
   url "https://github.com/saadfikri/rattle-mac/releases/download/v0.1.0/rattle-mac-toolchain.tar.gz"
   sha256 "577611fb4c12de2865c22f91e60828d121c9ac44f89f52c89c6c1d263b6fe026"
+  version "0.1.1"
   license "Apache-2.0"
 
   livecheck do
@@ -21,7 +22,7 @@ class RattleMac < Formula
   resource "rattle-mac-cli" do
     url "https://raw.githubusercontent.com/saadfikri/rattle-mac/v0.1.1/bin/rattle-mac",
         using: :nounzip
-    sha256 "95bad4fdff3bf567d9c85ac83c1ac6aeb029572642791d0395637c1fb4d35281"
+    sha256 "cc8b30ef58f895198ab7354e99fd7018ec4508ba93bdc14c86e166159207c79c"
   end
 
   def install
