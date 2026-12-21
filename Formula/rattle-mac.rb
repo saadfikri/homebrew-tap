@@ -29,10 +29,10 @@ class RattleMac < Formula
     rattle_home = libexec
 
     # Install pre-compiled toolchain (primary URL: contains toolchain/ and shim/)
-    %w[toolchain shim].each do |dir|
-      odie "Missing #{dir} directory in toolchain archive" unless File.directory?(dir)
-      cp_r dir, rattle_home
-    end
+    odie "Missing toolchain directory in archive" unless File.directory?("toolchain")
+    odie "Missing shim directory in archive" unless File.directory?("shim")
+    libexec.install "toolchain"
+    libexec.install "shim"
 
     # Install rattle ARM64 binary
     (rattle_home/"bin").mkpath
