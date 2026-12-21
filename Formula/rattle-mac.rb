@@ -22,7 +22,7 @@ class RattleMac < Formula
   resource "rattle-mac-cli" do
     url "https://raw.githubusercontent.com/saadfikri/rattle-mac/v0.1.1/bin/rattle-mac",
         using: :nounzip
-    sha256 "cc8b30ef58f895198ab7354e99fd7018ec4508ba93bdc14c86e166159207c79c"
+    sha256 "d3a88332c7ccf15fedca8491571119af979921e29b8c0f297dea4cd3bd398306"
   end
 
   def install
