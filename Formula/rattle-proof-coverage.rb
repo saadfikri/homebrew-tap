@@ -1,8 +1,8 @@
 class RattleProofCoverage < Formula
   desc "Proof coverage badges and reports for Rattle projects"
   homepage "https://github.com/saadfikri/rattle-proof-coverage"
-  url "https://github.com/saadfikri/rattle-proof-coverage/archive/refs/tags/v0.1.1.tar.gz"
-  sha256 "b905e7b09307991cc63d45bf107296b7db191f95396b34a6f0f56984a58c288c"
+  url "https://github.com/saadfikri/rattle-proof-coverage/archive/refs/tags/v0.1.2.tar.gz"
+  sha256 "9cb44a18cf3f2f82ef4fdf7910057c9a6400a1eed22180f4ce9ab465a63a17f4"
   license "Apache-2.0"
 
   livecheck do
@@ -23,7 +23,7 @@ class RattleProofCoverage < Formula
   end
 
   test do
-    assert_match "0.1.1", shell_output("#{bin}/rattle-proof-coverage --version 2>&1")
+    assert_match "0.1.2", shell_output("#{bin}/rattle-proof-coverage --version 2>&1")
 
     (testpath/"hello.rt").write <<~RT
       fn add(a: u32, b: u32) -> u32
